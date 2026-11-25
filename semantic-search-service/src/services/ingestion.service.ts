@@ -1,0 +1,38 @@
+
+import { randomUUID } from "node:crypto";
+import { embed } from "./embedding.service";
+import { chunkMarkdown } from "./chunking.service";
+import pool from "../db/pool"
+
+type ChunkMetadata = Record<string, unknown>;
+
+export async function saveChunks(
+  documentId: string,
+  chunks: string[],
+  metadata: ChunkMetadata = {}
+): Promise<void> {
+  if (chunks.length === 0) return;
+
+  const vectors = await embed(chunks);
+
+  for (let i = 0; i < chunks.length; i++) {
+    await pool.query(
+      `INSERT INTO document_chunks
+        (id, document_id, content, embedding, metadata)
+       SELECT $1, $2, $3, $4::vector, $5::jsonb
+       WHERE NOT EXISTS (
+         SELECT 1
+         FROM document_chunks
+         WHERE document_id = $2
+           AND content = $3
+       )`,
+      [
+        randomUUID(),
+        documentId,
+        chunks[i],
+        JSON.stringify(vectors[i]),
+        JSON.stringify(metadata),
+      ]
+    );
+  }
+}
