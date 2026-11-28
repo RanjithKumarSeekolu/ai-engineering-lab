@@ -3,6 +3,7 @@ import pool from "../db/pool";
 
 type SearchResult = {
   id: string;
+  document_id: string;
   content: string;
   metadata: Record<string, unknown>;
   similarity: number;
@@ -21,10 +22,11 @@ export async function search(
   const { rows } = await pool.query<SearchResult>(
     `SELECT
        id,
+       document_id,
        content,
        metadata,
        1 - (embedding <=> $1::vector) AS similarity
-     FROM document_chunks
+     FROM semantic_search_rag
      ORDER BY embedding <=> $1::vector
      LIMIT $2`,
     [JSON.stringify(queryVector), limit]

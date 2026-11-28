@@ -4,7 +4,7 @@ import OpenAI from "openai";
 const client = new OpenAI();
 
 export async function embed(
-  texts: string[]
+  chunks: string[]
 ): Promise<number[][]> {
   const model = process.env.EMBEDDING_MODEL;
 
@@ -14,7 +14,7 @@ export async function embed(
 
   const res = await client.embeddings.create({
     model,
-    input: texts,
+    input: chunks,
   });
 
   return res.data.map((d) => d.embedding);
