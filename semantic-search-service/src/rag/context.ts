@@ -1,4 +1,3 @@
-//unused for now as we have written in ask.service.ts
 import type { RetrievedChunk } from "./retrieve";
 
 // About 4 characters per token, so 12,000 characters is roughly 3,000 tokens.
@@ -13,7 +12,7 @@ export function buildContext(chunks: RetrievedChunk[]) {
     size += chunk.content.length;
   }
   const text = used
-    .map((chunk, i) => `<source id="${i + 1}" title="${chunk.metadata.title}">\n${chunk.content}\n</source>`)
+    .map((chunk, i) => `<source id="${i + 1}" title="${String(chunk.metadata.title ?? "Untitled").replace(/["<>]/g, "")}">\n${chunk.content}\n</source>`)
     .join("\n\n");
   return { text, used };
 }

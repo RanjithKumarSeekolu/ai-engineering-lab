@@ -1,6 +1,5 @@
 import express from "express";
 import { z } from "zod";
-import { retrieve } from "../services/ask.service";
 import { answerQuestion } from "../rag/answer";
 
 const router = express.Router();
@@ -17,9 +16,7 @@ router.post("/", async (req, res) => {
   }
 
   try {
-    // const results = await retrieve(parsed.data.question, parsed.data.limit);
-
-    const results = await answerQuestion(parsed.data.question);
+    const results = await answerQuestion(parsed.data.question, parsed.data.limit);
     return res.status(200).json({ results });
   } catch (err) {
     console.error("Search failed:", err);

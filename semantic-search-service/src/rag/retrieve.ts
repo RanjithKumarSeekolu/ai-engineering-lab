@@ -1,4 +1,3 @@
-//unused for now as we have written in ask.service.ts
 
 import pool from "../db/pool";
 import { embed } from "../services/embedding.service";

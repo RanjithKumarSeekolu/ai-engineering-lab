@@ -38,9 +38,9 @@ const NOT_FOUND: RagAnswer = {
   sources: [],
 };
 
-export async function answerQuestion(question: string): Promise<RagAnswer> {
+export async function answerQuestion(question: string, limit = 5): Promise<RagAnswer> {
   // 1. Retrieve
-  const chunks = await retrieve(question);
+  const chunks = await retrieve(question, limit);
   if (chunks.length === 0) return NOT_FOUND; // nothing relevant: skip the LLM call
 
   // 2. Augment
