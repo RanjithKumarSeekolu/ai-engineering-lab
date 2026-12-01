@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",
-    "update-db": "node --env-file=.env scripts/run-sql.js sql/semantic_search_rag.sql"
+    "update-db": "tsx src/db/migrate.ts"
   },
   "keywords": [],
   "author": "",

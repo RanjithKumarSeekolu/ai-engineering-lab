@@ -24,7 +24,7 @@ export async function retrieve(question: string, limit = 5): Promise<RetrievedCh
        content,
        metadata,
        1 - (embedding <=> $1::vector) AS similarity
-     FROM semantic_search_rag
+     FROM document_chunks
      ORDER BY embedding <=> $1::vector
      LIMIT $2`,
     [JSON.stringify(vector), limit]
