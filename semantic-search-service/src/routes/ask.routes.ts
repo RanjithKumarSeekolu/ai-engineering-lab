@@ -6,7 +6,12 @@ const router = express.Router();
 
 const askBody = z.object({
   question: z.string().trim().min(1).max(1000),
+  tenantId: z.string().trim().min(1).max(100),
   limit: z.number().int().min(1).max(20).default(5),
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) }))
+    .max(20)
+    .default([]),
 });
 
 router.post("/", async (req, res) => {
@@ -16,7 +21,7 @@ router.post("/", async (req, res) => {
   }
 
   try {
-    const results = await answerQuestion(parsed.data.question, parsed.data.limit);
+    const results = await answerQuestion(parsed.data);
     return res.status(200).json({ results });
   } catch (err) {
     console.error("Search failed:", err);
