@@ -5,6 +5,7 @@ import { retrieve } from "./retrieve";
 import { buildContext } from "./context";
 import { rerank } from "./rerank";
 import { toStandaloneQuestion, type ChatTurn } from "./rewrite";
+import { getCached, setCached } from "./cache";
 
 const client = new OpenAI();
 
@@ -27,6 +28,7 @@ export interface Source {
   chunkId: string;
   similarity: number;
   content: string;
+  relevance: number;
 }
 
 export interface RagAnswer {
@@ -34,6 +36,7 @@ export interface RagAnswer {
   found: boolean;
   answer: string;
   sources: Source[];
+  cached?: boolean; // true if this answer came from the cache
 }
 
 const notFound = (question: string): RagAnswer => ({
@@ -46,44 +49,56 @@ const notFound = (question: string): RagAnswer => ({
 export async function answerQuestion(
   { question, history = [], tenantId, limit = 5 }: { question: string; history?: ChatTurn[]; tenantId: string; limit?: number }
 ): Promise<RagAnswer> {
-  // 0. Make follow-ups ("and for interns?") searchable on their own
+  // 1. Rewrite follow-ups into a standalone question
   const standalone = await toStandaloneQuestion(question, history);
 
-  // 1. Retrieve a wide net, then rerank down to `limit`
-  const candidates = await retrieve(standalone, tenantId, 20);
+  // 2. Cache: the same question for the same tenant costs nothing the second time
+  const cached = await getCached(tenantId, standalone);
+  if (cached) return { ...cached, cached: true };
 
-  // 1.1 Rerank the candidates to find the most relevant ones
-  const chunks = await rerank(standalone, candidates, limit);
+  // 3. Retrieve widely (hybrid), then rerank to the few chunks that matter
+  const candidates = await retrieve(standalone, tenantId, 20);
+  const chunks = await rerank(standalone, candidates, limit); //Rerank the candidates to find the most relevant ones
   if (chunks.length === 0) return notFound(standalone); // nothing relevant: skip the LLM call
 
-  // 2. Augment
+  // 4. Augment
   const context = buildContext(chunks);
 
-  // 3. Generate
+  // 5. Generate
   const response = await client.responses.parse({
     model: process.env.OPENAI_MODEL || "gpt-6.2-astra",
     instructions: INSTRUCTIONS,
-    input: `Sources:\n${context.text}\n\nQuestion: ${question}`,
+    input: `Sources:\n${context.text}\n\nQuestion: ${standalone}`,
     max_output_tokens: 800,
     text: { format: zodTextFormat(ModelAnswer, "rag_answer") },
   });
 
   const result = response.output_parsed;
-  if (!result || !result.found) return notFound(standalone);
+  let answer = notFound(standalone);
+  if (result?.found) {
+    const cited = [...new Set(result.citations)].filter(
+      (n) => n >= 1 && n <= context.used.length
+    );
+    if (cited.length > 0) {
+      answer = {
+        found: true,
+        answer: result.answer,
+        question: standalone,
+        sources: cited.map((n) => {
+          const chunk = chunks[n - 1];
+          return {
+            number: n,
+            title: String(chunk.title ?? chunk.metadata.title ?? "Untitled"),
+            chunkId: chunk.id,
+            similarity: chunk.similarity,
+            content: chunk.content,
+            relevance: chunk.relevance,
+          };
+        }),
+      };
+    }
+  }
 
-  // Keep only citations that point at a source we actually sent.
-  const cited = [...new Set(result.citations)].filter(
-    (n) => n >= 1 && n <= context.used.length
-  );
-  if (cited.length === 0) return notFound(standalone); // an answer with no source is not grounded
-
-  return {
-    question: standalone,
-    found: true,
-    answer: result.answer,
-    sources: cited.map((n) => {
-      const chunk = context.used[n - 1];
-      return { number: n, title: String(chunk.metadata.title ?? "Untitled"), chunkId: chunk.id, similarity: chunk.similarity, content: chunk.content };
-    }),
-  };
+  await setCached(tenantId, standalone, answer);
+  return answer;
 }
