@@ -26,6 +26,7 @@ export interface Source {
   title: string;
   chunkId: string;
   similarity: number;
+  content: string;
 }
 
 export interface RagAnswer {
@@ -82,7 +83,7 @@ export async function answerQuestion(
     answer: result.answer,
     sources: cited.map((n) => {
       const chunk = context.used[n - 1];
-      return { number: n, title: String(chunk.metadata.title ?? "Untitled"), chunkId: chunk.id, similarity: chunk.similarity };
+      return { number: n, title: String(chunk.metadata.title ?? "Untitled"), chunkId: chunk.id, similarity: chunk.similarity, content: chunk.content };
     }),
   };
 }

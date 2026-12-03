@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "update-db": "tsx src/db/migrate.ts",
-    "chat": "tsx src/chat.ts"
+    "chat": "tsx src/chat.ts",
+    "eval-rag": "tsx src/eval-rag.ts"
   },
   "keywords": [],
   "author": "",

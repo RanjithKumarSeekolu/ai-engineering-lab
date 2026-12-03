@@ -8,6 +8,7 @@ export type RetrievedChunk = {
   content: string;
   metadata: Record<string, unknown>;
   similarity: number;
+  title?: string;
 };
 
 // Below this, a chunk is probably not about the question. Tune it on your own data.
